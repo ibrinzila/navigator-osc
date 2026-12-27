@@ -19,9 +19,19 @@ Live site:
 ## Local development
 
 ```bash
+npm install
 npm run build
+npm test
 python3 -m http.server 8099 --directory dist
 ```
+
+The build downloads CohesionLab Civic Commons mirrors from Hugging Face:
+
+- `icohesionlab/moldova-osc-graph` → IDNO-keyed `osc-register.json` (safe public fields only; `financialDisplayReady=false`)
+- `icohesionlab/moldova-ckan-shelf` → grant and procurement packages for the **Surse de date** panel
+- `icohesionlab/moldova-civic-commons-registry` → registry provenance for RSON, CKAN shelf, dataset.gov.md and procurement
+
+Entity lookup uses **IDNO only**. Financial and 2% fields are excluded from the shipped JSON and the UI.
 
 Open `http://localhost:8099`.
 

@@ -1,8 +1,12 @@
 import { applyI18n } from './i18n.js';
 import { parseUrlState, writeUrlState, store, downloadText, copyToClipboard } from './state.js';
 import { INTENTS, GOALS, ORGS, TIMES, ORG_TYPES, buildSuggestions, searchOpportunities, makeGuidedAnswer, normalize } from './search.js';
+import { filterRegister, lookupByIdno, paginate, uniqueSorted } from './register.js';
 
 let data;
+let register;
+let dataSources;
+let registerPage=1;
 let state=parseUrlState();
 let profile=store.get('profile',{type:'',experience:'beginner',priority:'funding'});
 let watch=store.get('watch',[]);
@@ -23,6 +27,12 @@ init().catch(err=>{
 async function init(){
   const res=await fetch('assets/data/navigator-data.json',{cache:'no-store'});
   data=await res.json();
+  const [registerRes, sourcesRes]=await Promise.all([
+    fetch('assets/data/osc-register.json',{cache:'no-store'}),
+    fetch('assets/data/data-sources.json',{cache:'no-store'})
+  ]);
+  register=await registerRes.json();
+  dataSources=await sourcesRes.json();
   hydrateMeta();
   applyI18n(state.lang||'ro');
   setupStaticControls();
@@ -34,6 +44,7 @@ async function init(){
 function hydrateMeta(){
   $('#stat-opps').textContent=data.opportunities.length;
   $('#stat-calendar').textContent=data.calendar.length;
+  if($('#stat-register')) $('#stat-register').textContent=register?.meta?.count||0;
   const updated=formatDate(data.meta.lastProductUpdate||data.meta.generatedAt);
   $('#product-updated').textContent=`Actualizat: ${updated}`;
   $('#trust-updated').textContent=updated;
@@ -58,6 +69,8 @@ function setupStaticControls(){
   $('#profile-type').value=profile.type||'';
   $('#profile-experience').value=profile.experience||'beginner';
   $('#profile-priority').value=profile.priority||'funding';
+  fillSelect($('#register-filter-forma'), uniqueSorted(Object.values(register?.entities||{}).map(e=>e.forma)));
+  fillSelect($('#register-filter-locality'), uniqueSorted(Object.values(register?.entities||{}).map(e=>e.raion_or_municipiu)));
   renderChoiceGroup($('#goal-choices'),GOALS,'goal',state.goal);
   renderChoiceGroup($('#org-choices'),ORGS,'org',state.org);
   renderChoiceGroup($('#time-choices'),TIMES,'time',state.time);
@@ -87,6 +100,12 @@ function bindEvents(){
   $('#profile-form').addEventListener('submit',e=>{e.preventDefault();profile={type:$('#profile-type').value,experience:$('#profile-experience').value,priority:$('#profile-priority').value};store.set('profile',profile);renderEverything();toast('Profil salvat local.');});
   $('#download-watch-ics').addEventListener('click',downloadWatchIcs);
   $('#export-checklist').addEventListener('click',exportChecklist);
+  $('#run-register-search').addEventListener('click',()=>{registerPage=1;renderRegister();});
+  $('#register-search').addEventListener('input',()=>{registerPage=1;renderRegister();});
+  ['register-filter-forma','register-filter-locality','register-filter-triad','register-filter-status'].forEach(id=>$('#'+id).addEventListener('change',()=>{registerPage=1;renderRegister();}));
+  $('#clear-register-filters').addEventListener('click',()=>{$('#register-search').value='';$('#register-filter-forma').value='';$('#register-filter-locality').value='';$('#register-filter-triad').value='';$('#register-filter-status').value='';registerPage=1;renderRegister();});
+  $('#register-prev').addEventListener('click',()=>{registerPage-=1;renderRegister();});
+  $('#register-next').addEventListener('click',()=>{registerPage+=1;renderRegister();});
   $('#open-command').addEventListener('click',openCommand);
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCommand()} if(e.key==='/' && !isTypingTarget(e.target)){e.preventDefault();$('#global-search').focus();}});
   $('#command-input').addEventListener('input',renderCommandResults);
@@ -109,6 +128,8 @@ function renderEverything(){
   renderSources();
   renderWatchList();
   renderSourceMonitor();
+  renderRegister();
+  renderDataSources();
 }
 function renderResultsOnly(){
   syncFilters();
@@ -269,6 +290,44 @@ function exportChecklist(){
 }
 function renderSources(){
   $('#sources-list').innerHTML=data.sources.map(s=>`<div class="source-row"><strong>${esc(field(s,'Secțiune'))}</strong><span>${esc(field(s,'Pagini în ghid'))}</span><span>${esc(field(s,'Ce am folosit'))}</span>${sourceLinks(field(s,'URL / sursă oficială din ghid'))}</div>`).join('');
+}
+function renderRegister(){
+  const root=$('#register-results');
+  if(!root) return;
+  if(!register?.entities){
+    root.innerHTML='<div class="empty-state">Registrul OSC nu a putut fi încărcat.</div>';
+    return;
+  }
+  const query={
+    q:$('#register-search')?.value||'',
+    forma:$('#register-filter-forma')?.value||'',
+    locality:$('#register-filter-locality')?.value||'',
+    triad:$('#register-filter-triad')?.value||'',
+    status:$('#register-filter-status')?.value||''
+  };
+  const filtered=filterRegister(register, query);
+  const page=paginate(filtered, registerPage);
+  registerPage=page.page;
+  $('#register-count').textContent=page.total;
+  $('#register-page-label').textContent=`${page.page} / ${page.pages}`;
+  $('#register-prev').disabled=page.page<=1;
+  $('#register-next').disabled=page.page>=page.pages;
+  if(!page.rows.length){
+    root.innerHTML='<div class="empty-state">Nu există organizații pentru filtrele curente.</div>';
+    return;
+  }
+  root.innerHTML=`<table class="register-table"><thead><tr><th>IDNO</th><th>Denumire</th><th>Formă juridică</th><th>Raion / municipiu</th><th>Înregistrată</th><th>Lichidată</th><th>Legea 86</th></tr></thead><tbody>${page.rows.map(entity=>{
+    const joined=lookupByIdno(register, entity.idno);
+    return `<tr><td>${esc(joined.idno)}</td><td>${esc(joined.name||'—')}</td><td>${esc(joined.forma||'—')}</td><td>${esc(joined.raion_or_municipiu||'—')}</td><td>${esc(joined.registered_at||'—')}</td><td>${esc(joined.liquidated_at||'—')}</td><td>${joined.in_law86_core_triad?'Da':'Nu'}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function renderDataSources(){
+  if(!dataSources) return;
+  $('#datasources-datasets').innerHTML=(dataSources.meta?.datasets||[]).map(ds=>`<article class="datasource-card"><h3>${esc(ds.title)}</h3><p class="muted">${esc(ds.file||'')}</p><a href="${esc(ds.url)}" target="_blank" rel="noopener">${esc(ds.url)}</a></article>`).join('');
+  const packages=dataSources.packages||[];
+  $('#datasources-packages').innerHTML=packages.length?packages.map(pkg=>`<article class="datasource-item"><div class="card-meta"><span class="tag">${esc(pkg.kind==='procurement'?'Achiziții':'Grant / finanțare')}</span>${pkg.primary_desk?`<span class="tag green">${esc(pkg.primary_desk)}</span>`:''}</div><strong>${esc(pkg.title)}</strong><small>${esc(pkg.organization_title||'')}</small>${pkg.url?`<a href="${esc(pkg.url)}" target="_blank" rel="noopener">Deschide pachetul</a>`:''}</article>`).join(''):'<div class="empty-state">Nu există pachete de granturi sau achiziții în raftul CKAN.</div>';
+  const provenance=dataSources.registryProvenance||[];
+  $('#datasources-provenance').innerHTML=provenance.map(src=>`<article class="datasource-item"><div class="card-meta"><span class="tag">${esc(src.id)}</span><span class="tag yellow">${esc(src.native_access_status||'')}</span></div><strong>${esc(src.name)}</strong><small>${esc(src.notes||'')}</small><small>Actualizat: ${esc(src.as_of||'—')}</small>${src.gov_source_url?`<a href="${esc(src.gov_source_url)}" target="_blank" rel="noopener">Sursa oficială</a>`:''}</article>`).join('');
 }
 
 function exportCsv(){
