@@ -6,7 +6,11 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "preview": "python3 -m http.server 8099 --directory dist",
+    "test": "node --test tests/*.test.mjs",
     "deploy": "npm run build && rm -rf .deploy && mkdir -p .deploy && cp -R dist/. .deploy/ && npx wrangler pages deploy .deploy --project-name=navigator-resurse-publice-osc --branch main"
   },
-  "devDependencies": {}
+  "dependencies": {
+    "hyparquet": "^1.17.1",
+    "hyparquet-compressors": "^1.1.1"
+  }
 }

@@ -28,6 +28,8 @@
         <a href="#cautare" data-i18n="navSearch">Căutare</a>
         <a href="#mecanisme" data-i18n="navMechanisms">Mecanisme</a>
         <a href="#calendar" data-i18n="navCalendar">Calendar</a>
+        <a href="#registru-osc" data-i18n="navRegister">Registru OSC</a>
+        <a href="#surse-date" data-i18n="navDataSources">Surse de date</a>
         <a href="#incredere" data-i18n="navTrust">Metodologie</a>
       </nav>
       <div class="header-actions">
@@ -56,6 +58,7 @@
           <div class="trust-strip" aria-label="Metadate instrument">
             <span><strong id="stat-opps">29</strong> <span data-i18n="metricMechanisms">mecanisme</span></span>
             <span><strong id="stat-calendar">14</strong> <span data-i18n="metricDeadlines">momente în calendar</span></span>
+            <span><strong id="stat-register">15578</strong> <span data-i18n="metricRegister">OSC în registru</span></span>
             <span><strong>0</strong> <span data-i18n="metricBackend">bază de date externă obligatorie</span></span>
           </div>
         </div>
@@ -236,6 +239,57 @@
           <button type="button" class="button secondary" id="export-checklist" data-i18n="exportChecklist">Exportă checklist</button>
         </div>
         <div id="checklist-list" class="checklist-list"></div>
+      </div>
+    </section>
+
+    <section id="registru-osc" class="register-section" aria-labelledby="register-title">
+      <div class="shell">
+        <div class="section-heading search-heading">
+          <div>
+            <p class="eyebrow" data-i18n="registerEyebrow">Registrul de stat</p>
+            <h2 id="register-title" data-i18n="registerTitle">Registru OSC</h2>
+            <p data-i18n="registerLead">Caută cele 15.578 de organizații necomerciale după IDNO, denumire, formă juridică sau localitate. Potrivirea se face după IDNO, niciodată după nume.</p>
+          </div>
+        </div>
+        <div class="search-box" role="search">
+          <label for="register-search" data-i18n="registerSearchLabel">Caută după IDNO, denumire, formă juridică sau localitate</label>
+          <div class="search-input-wrap">
+            <input id="register-search" name="register-q" type="search" autocomplete="off" spellcheck="false" placeholder="ex: 1019620004881, Ad Astra, Asociaţie obştească, Orhei" />
+            <button type="button" class="button primary small" id="run-register-search" data-i18n="runSearch">Caută</button>
+          </div>
+          <p class="hint" data-i18n="registerHint">Registrul publică doar câmpuri sigure: IDNO, denumire, formă, raion/municipiu, date de înregistrare/lichidare și apartenența la triada Legii 86. Datele financiare și câmpurile 2% nu sunt afișate.</p>
+        </div>
+        <div class="filter-bar register-filters" aria-label="Filtre registru OSC">
+          <label><span data-i18n="registerFilterForm">Formă juridică</span><select id="register-filter-forma"><option value="">Toate</option></select></label>
+          <label><span data-i18n="registerFilterLocality">Raion / municipiu</span><select id="register-filter-locality"><option value="">Toate</option></select></label>
+          <label><span data-i18n="registerFilterTriad">Legea 86</span><select id="register-filter-triad"><option value="">Toate</option><option value="yes">Triada de bază</option><option value="no">În afara triadei</option></select></label>
+          <label><span data-i18n="registerFilterStatus">Statut</span><select id="register-filter-status"><option value="">Toate</option><option value="active">Active</option><option value="liquidated">Lichidate</option></select></label>
+          <button type="button" class="button ghost" id="clear-register-filters" data-i18n="clearFilters">Curăță</button>
+        </div>
+        <div class="section-heading results-heading">
+          <h3><span id="register-count">0</span> <span data-i18n="registerShown">organizații afișate</span></h3>
+        </div>
+        <div id="register-results" class="register-table-wrap" aria-live="polite"></div>
+        <div class="register-pager">
+          <button type="button" class="button secondary small" id="register-prev" data-i18n="registerPrev">Pagina anterioară</button>
+          <span id="register-page-label">1 / 1</span>
+          <button type="button" class="button secondary small" id="register-next" data-i18n="registerNext">Pagina următoare</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="surse-date" class="datasources-section" aria-labelledby="datasources-title">
+      <div class="shell">
+        <div class="section-heading">
+          <p class="eyebrow" data-i18n="dataSourcesEyebrow">Civic Commons</p>
+          <h2 id="datasources-title" data-i18n="dataSourcesTitle">Surse de date</h2>
+          <p data-i18n="dataSourcesLead">Pachete de granturi și achiziții din raftul CKAN dataset.gov.md, plus proveniența registrului OSC din Civic Commons.</p>
+        </div>
+        <div id="datasources-datasets" class="datasource-grid"></div>
+        <h3 data-i18n="dataSourcesPackagesTitle">Pachete granturi și achiziții</h3>
+        <div id="datasources-packages" class="datasource-list"></div>
+        <h3 data-i18n="dataSourcesProvenanceTitle">Proveniența registrului</h3>
+        <div id="datasources-provenance" class="datasource-list"></div>
       </div>
     </section>
 
